@@ -75,7 +75,7 @@ const apiFor = (store = memorySignalStore()): SignalApi & { store: ReturnType<ty
 });
 const until = async (cond: () => boolean, label = "condition", ms = 6000) => { const t0 = Date.now(); while (!cond()) { if (Date.now() - t0 > ms) throw new Error(`timed out waiting for ${label}`); await new Promise(r => setTimeout(r, 3)); } };
 
-const net = (api: SignalApi, hub: FakeRtcHub) => new SignalNetwork({ api, rtc: hub.create, idleMs: 8, busyMs: 4, gatherMs: 50 });
+const net = (api: SignalApi, hub: FakeRtcHub) => new SignalNetwork({ api, rtc: hub.create, idleMs: 8, busyMs: 4, gatherMs: 50, directMs: 200 });
 
 const live: (Endpoint | { close(): void })[] = [];
 afterEach(() => { live.splice(0).forEach(e => e.close()); });
@@ -116,7 +116,37 @@ describe("pairing over the endpoint", () => {
     const b = await n.open("b-phone"); live.push(b);
     b.onIncoming(() => undefined);
     hub.blocked = true;
-    await expect(a.dial("b-phone", 600)).rejects.toMatchObject({ kind: "blocked" });
+    const strict = new SignalNetwork({ api, rtc: hub.create, idleMs: 8, busyMs: 4, gatherMs: 50, relay: false });
+    const c = await strict.open("c-phone"); live.push(c);
+    await expect(c.dial("b-phone", 600)).rejects.toMatchObject({ kind: "blocked" });
+  });
+  it("relays through the endpoint when no direct route opens: text, bytes, big messages, in order, both ways, and close", async () => {
+    const api = apiFor(), hub = new FakeRtcHub(), n = net(api, hub);
+    hub.blocked = true;
+    const host = await n.open("r-host"); live.push(host);
+    const guest = await n.open("r-guest"); live.push(guest);
+    let hostSide: Link | null = null;
+    host.onIncoming(l => { hostSide = l; });
+    const link = await guest.dial("r-host", 600);
+    await until(() => hostSide !== null, "host gets the relayed link");
+    expect(link.initiator).toBe(true);
+    expect(hostSide!.remoteId).toBe("r-guest");
+    const heard: unknown[] = [];
+    hostSide!.onMessage(d => heard.push(d));
+    const big = "x".repeat(25_000);
+    for (let i = 0; i < 20; i++) link.send(`m${i}`);
+    link.send(new Uint8Array([9, 8, 7]));
+    link.send(big);
+    await until(() => heard.length === 22, "relayed messages");
+    expect(heard.slice(0, 20)).toEqual(Array.from({ length: 20 }, (_, i) => `m${i}`));
+    expect([...(heard[20] as Uint8Array)]).toEqual([9, 8, 7]);
+    expect(heard[21]).toBe(big);
+    const back: unknown[] = [];
+    link.onMessage(d => back.push(d));
+    hostSide!.send("hi back");
+    await until(() => back.length === 1, "reply");
+    link.close();
+    await until(() => !hostSide!.open, "the other end sees it close");
   });
   it("is unsupported while the server has no store, and a network error with no connection", async () => {
     const off: SignalApi = { post: async body => { const r = await handleSignal(new Request("http://x", { method: "POST", body: JSON.stringify(body) }), null); return { status: r.status, body: null }; } };
@@ -131,8 +161,9 @@ describe("pairing over the endpoint", () => {
     const again = await n.open("room-x"); live.push(again);
     expect(again.id).toBe("room-x");
   });
-  it("runs a whole online game: host and guest pair through the endpoint, play and see each other's moves", async () => {
+  it.each([false, true])("runs a whole online game (no direct route: %s): host and guest pair through the endpoint, play and see each other's moves", async blocked => {
     const api = apiFor(), hub = new FakeRtcHub(), network = net(api, hub);
+    hub.blocked = blocked;
     const host = new GameHost(fourInRow, { network, name: "Hosty", code: "SIG234", botDelayMs: 0, rules: { first: "seat" } });
     await host.open();
     live.push(host);

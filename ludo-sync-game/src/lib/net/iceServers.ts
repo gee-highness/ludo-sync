@@ -4,6 +4,8 @@
  * to a JSON list, e.g. [{"urls":"turn:host:443?transport=tcp","username":"u","credential":"p"}].
  */
 export const STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+/** PeerJS's free public relay (its library default). Shared and best effort, but needs no account. */
+export const PEERJS_TURN = { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" };
 
 /** The servers configured at build time (empty when none). */
 export const configuredIce = (): RTCIceServer[] => {
@@ -32,4 +34,4 @@ export const warmIce = async (): Promise<void> => {
   } catch { /* offline or not set up: stay direct-only, try again next time */ }
 };
 /** Everything to hand to a connection: STUN, then any relays. */
-export const allIce = (): RTCIceServer[] => [...STUN, ...configuredIce(), ...relay];
+export const allIce = (): RTCIceServer[] => [...STUN, PEERJS_TURN, ...configuredIce(), ...relay];
