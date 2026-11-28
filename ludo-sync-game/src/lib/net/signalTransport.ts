@@ -1,5 +1,6 @@
 import { randomBytes, toB64 } from "./crypto";
 import { apiUrl } from "../native";
+import { STUN, configuredIce } from "./iceServers";
 import { TransportError, type Bytes, type Endpoint, type EndpointStatus, type Link, type Network } from "./transport";
 
 /** The few parts of a WebRTC connection this needs. A real RTCPeerConnection fits; tests use a fake. */
@@ -37,9 +38,7 @@ export const fetchSignalApi = (url = apiUrl("/api/signal")): SignalApi => ({
   },
 });
 
-const DEFAULT_ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
-const iceFromEnv = (): unknown[] => { try { const raw = process.env.NEXT_PUBLIC_ICE_SERVERS; const v = raw ? JSON.parse(raw) : null; return Array.isArray(v) && v.length ? v : DEFAULT_ICE; } catch { return DEFAULT_ICE; } };
-const browserRtc = (): RtcPeerLike => new RTCPeerConnection({ iceServers: iceFromEnv() as RTCIceServer[] }) as unknown as RtcPeerLike;
+const browserRtc = (): RtcPeerLike => new RTCPeerConnection({ iceServers: [...STUN, ...configuredIce()] as RTCIceServer[] }) as unknown as RtcPeerLike;
 
 export interface SignalNetworkOptions {
   api?: SignalApi;

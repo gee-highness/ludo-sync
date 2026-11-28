@@ -1,3 +1,4 @@
+import { STUN, configuredIce } from "./iceServers";
 import Peer, { type DataConnection } from "peerjs";
 import { TransportError, type Bytes, type Endpoint, type EndpointStatus, type Link, type Network } from "./transport";
 
@@ -155,7 +156,7 @@ export class PeerNetwork implements Network {
   open(id: string): Promise<Endpoint> {
     return new Promise((resolve, reject) => {
       let peer: Peer;
-      try { peer = new Peer(id, { debug: 0, ...this.options }); } catch (e) { return reject(new TransportError("unsupported", String(e))); }
+      try { peer = new Peer(id, { debug: 0, ...this.options, ...(configuredIce().length ? { config: { iceServers: [...STUN, ...configuredIce()] } } : {}) }); } catch (e) { return reject(new TransportError("unsupported", String(e))); }
       let settled = false;
       const fail = (err: TransportError) => { if (settled) return; settled = true; clearTimeout(timer); try { peer.destroy(); } catch { /* ignore */ } reject(err); };
       const timer = setTimeout(() => fail(new TransportError("network")), 20_000);
