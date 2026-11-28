@@ -1,6 +1,6 @@
 import { randomBytes, toB64 } from "./crypto";
 import { apiUrl } from "../native";
-import { STUN, configuredIce } from "./iceServers";
+import { allIce, warmIce } from "./iceServers";
 import { TransportError, type Bytes, type Endpoint, type EndpointStatus, type Link, type Network } from "./transport";
 
 /** The few parts of a WebRTC connection this needs. A real RTCPeerConnection fits; tests use a fake. */
@@ -38,7 +38,7 @@ export const fetchSignalApi = (url = apiUrl("/api/signal")): SignalApi => ({
   },
 });
 
-const browserRtc = (): RtcPeerLike => new RTCPeerConnection({ iceServers: [...STUN, ...configuredIce()] as RTCIceServer[] }) as unknown as RtcPeerLike;
+const browserRtc = (): RtcPeerLike => new RTCPeerConnection({ iceServers: allIce() }) as unknown as RtcPeerLike;
 
 export interface SignalNetworkOptions {
   api?: SignalApi;
@@ -58,6 +58,7 @@ export class SignalNetwork implements Network {
   constructor(private o: SignalNetworkOptions = {}) {}
 
   async open(id: string): Promise<Endpoint> {
+    if (!this.o.rtc) await warmIce();
     const api = this.o.api ?? fetchSignalApi();
     const token = toB64(randomBytes(24)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const r = await api.post({ op: "open", id, token });

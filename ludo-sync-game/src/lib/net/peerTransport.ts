@@ -1,4 +1,4 @@
-import { STUN, configuredIce } from "./iceServers";
+import { allIce, warmIce } from "./iceServers";
 import Peer, { type DataConnection } from "peerjs";
 import { TransportError, type Bytes, type Endpoint, type EndpointStatus, type Link, type Network } from "./transport";
 
@@ -153,10 +153,15 @@ export interface PeerNetworkOptions { host?: string; port?: number; path?: strin
 export class PeerNetwork implements Network {
   constructor(private options: PeerNetworkOptions = {}) {}
 
-  open(id: string): Promise<Endpoint> {
+  async open(id: string): Promise<Endpoint> {
+    await warmIce();
+    return this.openNow(id);
+  }
+
+  private openNow(id: string): Promise<Endpoint> {
     return new Promise((resolve, reject) => {
       let peer: Peer;
-      try { peer = new Peer(id, { debug: 0, ...this.options, ...(configuredIce().length ? { config: { iceServers: [...STUN, ...configuredIce()] } } : {}) }); } catch (e) { return reject(new TransportError("unsupported", String(e))); }
+      try { peer = new Peer(id, { debug: 0, ...this.options, config: { iceServers: allIce() } }); } catch (e) { return reject(new TransportError("unsupported", String(e))); }
       let settled = false;
       const fail = (err: TransportError) => { if (settled) return; settled = true; clearTimeout(timer); try { peer.destroy(); } catch { /* ignore */ } reject(err); };
       const timer = setTimeout(() => fail(new TransportError("network")), 20_000);

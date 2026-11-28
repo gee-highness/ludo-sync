@@ -13,3 +13,23 @@ export const configuredIce = (): RTCIceServer[] => {
     return Array.isArray(v) ? (v as RTCIceServer[]) : [];
   } catch { return []; }
 };
+
+import { apiUrl } from "../native";
+
+let relay: RTCIceServer[] = [];
+let relayAt = 0;
+const RELAY_TTL_MS = 10 * 60_000;
+
+/** Relay servers fetched from our endpoint (empty if not set up or unreachable). Call `warmIce()` before connecting. */
+export const relayIce = (): RTCIceServer[] => relay;
+export const warmIce = async (): Promise<void> => {
+  if (relayAt && Date.now() - relayAt < RELAY_TTL_MS) return;
+  try {
+    const r = await fetch(apiUrl("/api/turn"), { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    const b = (await r.json()) as { iceServers?: unknown };
+    relay = Array.isArray(b.iceServers) ? (b.iceServers as RTCIceServer[]) : [];
+    relayAt = Date.now();
+  } catch { /* offline or not set up: stay direct-only, try again next time */ }
+};
+/** Everything to hand to a connection: STUN, then any relays. */
+export const allIce = (): RTCIceServer[] => [...STUN, ...configuredIce(), ...relay];
