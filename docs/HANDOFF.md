@@ -21,6 +21,10 @@ Checks last run: typecheck clean, lint clean, **546 unit tests passed three time
 `lib/games/checkers/` (engine, bots, 18 tests) and `components/games/checkers/module.tsx` (own wooden SVG board: glowing movable pieces, green/red landing dots, multi-jump step by step, slide animation along the route, captured piles, last-move trail, hint, board flips for the second seat). This is the UX bar for the remaining games: copy its structure. Pending polish: drag and drop, a 3D view, a guided lesson.
 Vercel is set up: Blob + Upstash Redis connected, `NEXT_PUBLIC_SIGNALING=vercel` set, `/api/signal` answers `{"enabled":true}`. Live two-device pairing test not yet done.
 
+## Done since: Go (branch, not merged)
+`lib/games/go/` (`engine.ts` chains, liberties, captures, suicide, Zobrist superko, area/territory tally, handicap; `driver.ts` rules, scoring phase with dead-stone marking, resign out of turn; `bot.ts` heuristic Easy and Monte Carlo tree search for Normal/Hard, with a legality check against superko) and `components/games/go/module.tsx` (wooden SVG board, ghost stone, tap-twice confirm on big boards, atari warnings, ko marker, captured stones fade, territory squares, keyboard cursor). 31 unit tests, 3 browser tests (`e2e/go.spec.ts`).
+Ideas next: auto-suggest dead stones, drag to place, a lesson, SGF export, a stronger bot (RAVE, or a Web Worker so Hard can think longer without freezing the page).
+
 ## Not started
 Dominoes, Hearts, Rummy and Gin Rummy, Backgammon, Blackjack, Poker. Crazy Eights variants (Countdown, Knockout, lowest-score-wins, last-card call). Web Push notifications for a closed app (needs push keys and a service-worker handler). Friends "online now" still uses PeerJS.
 

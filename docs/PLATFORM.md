@@ -25,7 +25,7 @@ Every game after Ludo and Skip-Bo is a **driver** (a pure engine) plus a **table
 Used by Casino, Crazy Eights, 4 Colors and Solitaire. Four in a Row drops its discs, Memory flips its cards, and Ludo, Skip-Bo, Checkers and Snakes and Ladders animate their own pieces.
 
 ## Games
-Four in a Row, Casino (South African, Swazi, Sotho, Crazy, Classic), 4 Colors, Snakes and Ladders, Memory Match, Crazy Eights, Solitaire (Klondike, FreeCell, Spider), Snakes and Ladders (themes, seeded fair boards with a shareable board number, special squares, choose-a-die), Checkers (American, Brazilian, big board; compulsory or optional captures, flying kings).
+Four in a Row, Casino (South African, Swazi, Sotho, Crazy, Classic), 4 Colors, Snakes and Ladders, Memory Match, Crazy Eights, Solitaire (Klondike, FreeCell, Spider), Snakes and Ladders (themes, seeded fair boards with a shareable board number, special squares, choose-a-die), Checkers (American, Brazilian, big board; compulsory or optional captures, flying kings), Go (7, 9, 13 or 19 lines; handicap on star points; area or territory scoring with dead-stone marking; positional superko; bots from gentle to tough; `lib/games/go/`).
 
 ## Friends (invite without sharing a link)
 Each device has a permanent **friend code** (8 characters, `lib/friends/store.ts`). While the app is open it listens at its own address on the pairing service (`lsf-<code>`), so a friend can reach it directly with an encrypted connection (`lib/friends/service.ts`).
